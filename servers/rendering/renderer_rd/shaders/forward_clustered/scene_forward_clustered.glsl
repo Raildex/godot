@@ -2399,6 +2399,13 @@ void fragment_shader(in SceneData scene_data) {
 			}
 		}
 
+		// Occlusion of the shadowmask light baked into the light probes, for dynamic objects
+		// that don't receive real-time shadows from static objects.
+		float probe_shadow = 1.0;
+		if (bool(instances.data[instance_index].flags & INSTANCE_FLAGS_USE_LIGHTMAP_CAPTURE)) {
+			probe_shadow = 1.0 - lightmap_captures.data[instances.data[instance_index].gi_offset].sh[0].a;
+		}
+
 		if (shadowmask_mode != LIGHTMAP_SHADOWMASK_MODE_ONLY) {
 #endif // USE_LIGHTMAP
 
@@ -2609,12 +2616,15 @@ void fragment_shader(in SceneData scene_data) {
 #ifdef USE_LIGHTMAP
 					if (shadowmask_mode == LIGHTMAP_SHADOWMASK_MODE_REPLACE) {
 						shadow = mix(shadow, shadowmask, smoothstep(directional_lights.data[i].fade_from, directional_lights.data[i].fade_to, vertex.z)); //done with negative values for performance
-					} else if (shadowmask_mode == LIGHTMAP_SHADOWMASK_MODE_OVERLAY) {
+					} else if (shadowmask_mode == LIGHTMAP_SHADOWMASK_MODE_OVERLAY || shadowmask_mode == LIGHTMAP_SHADOWMASK_MODE_DYNAMIC_CASTERS) {
 						shadow = shadowmask * mix(shadow, 1.0, smoothstep(directional_lights.data[i].fade_from, directional_lights.data[i].fade_to, vertex.z)); //done with negative values for performance
 					} else {
 #endif
 						shadow = mix(shadow, 1.0, smoothstep(directional_lights.data[i].fade_from, directional_lights.data[i].fade_to, vertex.z)); //done with negative values for performance
 #ifdef USE_LIGHTMAP
+						if (directional_lights.data[i].bake_mode == LIGHT_BAKE_DYNAMIC) {
+							shadow = min(shadow, probe_shadow);
+						}
 					}
 #endif
 

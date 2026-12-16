@@ -1136,6 +1136,18 @@ void main() {
 		for (uint j = 0; j < 9; j++) { //accum from existing
 			probe_sh_accum[j] *= 4.0 / float(params.ray_count);
 		}
+
+		// Store the occlusion of the shadowmask light in the alpha channel of the first coefficient,
+		// so dynamic objects can receive shadows from static objects that don't cast real-time shadows.
+		probe_sh_accum[0].a = 0.0;
+		if (bake_params.shadowmask_light_idx >= 0) {
+			uint light_index = uint(bake_params.shadowmask_light_idx);
+			vec3 light;
+			vec3 light_dir;
+			float shadow;
+			trace_direct_light(position, -lights.data[light_index].direction, light_index, true, light, light_dir, noise, 0.0, shadow);
+			probe_sh_accum[0].a = 1.0 - shadow;
+		}
 	}
 
 	for (uint j = 0; j < 9; j++) { //accum from existing

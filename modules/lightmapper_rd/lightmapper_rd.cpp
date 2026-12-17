@@ -1375,27 +1375,24 @@ LightmapperRD::BakeError LightmapperRD::bake(BakeQuality p_quality, bool p_use_d
 	const uint32_t cluster_size = 16;
 	_create_acceleration_structures(rd, atlas_size, atlas_slices, bounds, grid_size, cluster_size, probe_positions, p_generate_probes, slice_triangle_count, slice_seam_count, vertex_buffer, triangle_buffer, lights_buffer, triangle_indices_buffer, cluster_indices_buffer, cluster_aabbs_buffer, probe_positions_buffer, grid_texture, seams_buffer, p_step_function, p_bake_userdata);
 
-	// The index of the directional light used for shadowmasking.
+	// The index of the primary directional light, used for shadowmasking and the light probe visibility term.
 	int shadowmask_light_idx = -1;
+	int shadowmask_lights_count = 0;
 
 	// Find the directional light index in the sorted lights array.
-	if (p_bake_shadowmask) {
-		int shadowmask_lights_count = 0;
-
-		for (int i = 0; i < lights.size(); i++) {
-			if (lights[i].type == LightType::LIGHT_TYPE_DIRECTIONAL && !lights[i].static_bake) {
-				if (shadowmask_light_idx < 0) {
-					shadowmask_light_idx = i;
-				}
-				shadowmask_lights_count += 1;
+	for (int i = 0; i < lights.size(); i++) {
+		if (lights[i].type == LightType::LIGHT_TYPE_DIRECTIONAL && !lights[i].static_bake) {
+			if (shadowmask_light_idx < 0) {
+				shadowmask_light_idx = i;
 			}
+			shadowmask_lights_count += 1;
 		}
+	}
 
-		if (shadowmask_lights_count > 1) {
-			WARN_PRINT(
-					vformat("%d directional lights detected for shadowmask baking. Only %s will be used.",
-							shadowmask_lights_count, light_metadata[shadowmask_light_idx].name));
-		}
+	if (p_bake_shadowmask && shadowmask_lights_count > 1) {
+		WARN_PRINT(
+				vformat("%d directional lights detected for shadowmask baking. Only %s will be used.",
+						shadowmask_lights_count, light_metadata[shadowmask_light_idx].name));
 	}
 
 	// Create global bake parameters buffer.

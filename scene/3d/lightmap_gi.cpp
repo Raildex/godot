@@ -304,7 +304,14 @@ void LightmapGIData::_set_probe_data(const Dictionary &p_data) {
 	if (p_data.has("lightprobe_hash")) { // Older versions will not have it.
 		phash = p_data["lightprobe_hash"];
 	}
-	set_capture_data(p_data["bounds"], p_data["interior"], p_data["points"], p_data["sh"], p_data["tetrahedra"], p_data["bsp"], p_data["baked_exposure"], phash);
+	PackedColorArray sh = p_data["sh"];
+	if (!p_data.has("light_visibility")) { // Older versions don't store the primary light visibility, treat it as fully visible.
+		Color *sh_ptr = sh.ptrw();
+		for (int i = 0; i < sh.size(); i += 9) {
+			sh_ptr[i].a = 1.0;
+		}
+	}
+	set_capture_data(p_data["bounds"], p_data["interior"], p_data["points"], sh, p_data["tetrahedra"], p_data["bsp"], p_data["baked_exposure"], phash);
 }
 
 Dictionary LightmapGIData::_get_probe_data() const {
@@ -317,6 +324,7 @@ Dictionary LightmapGIData::_get_probe_data() const {
 	d["interior"] = is_interior();
 	d["baked_exposure"] = get_baked_exposure();
 	d["lightprobe_hash"] = lightprobe_hash;
+	d["light_visibility"] = true;
 	return d;
 }
 
@@ -387,6 +395,7 @@ void LightmapGIData::_bind_methods() {
 	BIND_ENUM_CONSTANT(SHADOWMASK_MODE_NONE);
 	BIND_ENUM_CONSTANT(SHADOWMASK_MODE_REPLACE);
 	BIND_ENUM_CONSTANT(SHADOWMASK_MODE_OVERLAY);
+	BIND_ENUM_CONSTANT(SHADOWMASK_MODE_DYNAMIC_CASTERS);
 }
 
 LightmapGIData::LightmapGIData() {
@@ -2160,7 +2169,7 @@ void LightmapGI::_bind_methods() {
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "bounce_indirect_energy", PROPERTY_HINT_RANGE, "0,2,0.01"), "set_bounce_indirect_energy", "get_bounce_indirect_energy");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "directional"), "set_directional", "is_directional");
 	ADD_PROPERTY(PropertyInfo(Variant::FLOAT, "specular_intensity", PROPERTY_HINT_RANGE, "0,10,0.01"), "set_specular_intensity", "get_specular_intensity");
-	ADD_PROPERTY(PropertyInfo(Variant::INT, "shadowmask_mode", PROPERTY_HINT_ENUM, "None,Replace,Overlay"), "set_shadowmask_mode", "get_shadowmask_mode");
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "shadowmask_mode", PROPERTY_HINT_ENUM, "None,Replace,Overlay,Dynamic Casters:4"), "set_shadowmask_mode", "get_shadowmask_mode");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "use_texture_for_bounces"), "set_use_texture_for_bounces", "is_using_texture_for_bounces");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "interior"), "set_interior", "is_interior");
 	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "use_denoiser"), "set_use_denoiser", "is_using_denoiser");

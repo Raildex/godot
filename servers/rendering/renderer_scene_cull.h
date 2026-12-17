@@ -1093,6 +1093,7 @@ public:
 		struct Shadow {
 			RID light_instance;
 			uint32_t caster_mask;
+			bool exclude_lightmapped_casters;
 			struct Cascade {
 				Frustum frustum;
 

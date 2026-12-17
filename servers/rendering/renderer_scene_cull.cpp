@@ -2232,6 +2232,8 @@ void RendererSceneCull::_light_instance_setup_directional_shadow(int p_shadow_in
 	cull.shadows[p_shadow_index].cascade_count = splits;
 	cull.shadows[p_shadow_index].light_instance = light->instance;
 	cull.shadows[p_shadow_index].caster_mask = RSG::light_storage->light_get_shadow_caster_mask(p_instance->base);
+	// Objects baked with a shadowmask already have their shadows from this light stored in the lightmap.
+	cull.shadows[p_shadow_index].exclude_lightmapped_casters = RSG::light_storage->light_get_bake_mode(p_instance->base) == RSE::LIGHT_BAKE_DYNAMIC;
 
 	for (int i = 0; i < splits; i++) {
 		RENDER_TIMESTAMP("Cull DirectionalLight3D, Split " + itos(i));
@@ -3278,8 +3280,12 @@ void RendererSceneCull::_scene_cull(CullData &cull_data, InstanceCullResult &cul
 				// Directional Shadow culling
 				uint32_t base_type = idata.flags & InstanceData::FLAG_BASE_TYPE_MASK;
 				if (cull_data.cull->shadow_count > 0 && (idata.flags & InstanceData::FLAG_CAST_SHADOWS) && ((1 << base_type) & RSE::INSTANCE_GEOMETRY_MASK) && VIS_CHECK && !((base_type == RSE::INSTANCE_PARTICLES) && RSG::particles_storage->particles_is_inactive(idata.base_rid))) {
+					const bool lightmapped_static_caster = idata.instance->lightmap && RSG::light_storage->lightmap_get_shadowmask_mode(idata.instance->lightmap->base) == RSE::SHADOWMASK_MODE_DYNAMIC_CASTERS;
 					for (uint32_t j = 0; j < cull_data.cull->shadow_count; j++) {
 						if (!(LAYER_CHECK & cull_data.cull->shadows[j].caster_mask)) {
+							continue;
+						}
+						if (lightmapped_static_caster && cull_data.cull->shadows[j].exclude_lightmapped_casters) {
 							continue;
 						}
 						for (uint32_t k = 0; k < cull_data.cull->shadows[j].cascade_count; k++) {

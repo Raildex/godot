@@ -2616,7 +2616,7 @@ void fragment_shader(in SceneData scene_data) {
 #ifdef USE_LIGHTMAP
 					if (shadowmask_mode == LIGHTMAP_SHADOWMASK_MODE_REPLACE) {
 						shadow = mix(shadow, shadowmask, smoothstep(directional_lights.data[i].fade_from, directional_lights.data[i].fade_to, vertex.z)); //done with negative values for performance
-					} else if (shadowmask_mode == LIGHTMAP_SHADOWMASK_MODE_OVERLAY) {
+					} else if (shadowmask_mode == LIGHTMAP_SHADOWMASK_MODE_OVERLAY || shadowmask_mode == LIGHTMAP_SHADOWMASK_MODE_DYNAMIC_CASTERS) {
 						shadow = shadowmask * mix(shadow, 1.0, smoothstep(directional_lights.data[i].fade_from, directional_lights.data[i].fade_to, vertex.z)); //done with negative values for performance
 					} else {
 #endif

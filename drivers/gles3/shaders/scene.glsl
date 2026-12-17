@@ -1512,6 +1512,7 @@ uniform float lightmap_specular_intensity;
 #define SHADOWMASK_MODE_REPLACE uint(1)
 #define SHADOWMASK_MODE_OVERLAY uint(2)
 #define SHADOWMASK_MODE_ONLY uint(3)
+#define SHADOWMASK_MODE_DYNAMIC_CASTERS uint(4)
 
 #ifdef LIGHTMAP_BICUBIC_FILTER
 uniform highp vec2 lightmap_texture_size;
@@ -3146,7 +3147,7 @@ void main() {
 #ifdef USE_LIGHTMAP
 		if (lightmap_shadowmask_mode == SHADOWMASK_MODE_REPLACE) {
 			directional_shadow = mix(directional_shadow, shadowmask, smoothstep(directional_shadows[directional_shadow_index].fade_from, directional_shadows[directional_shadow_index].fade_to, vertex.z));
-		} else if (lightmap_shadowmask_mode == SHADOWMASK_MODE_OVERLAY) {
+		} else if (lightmap_shadowmask_mode == SHADOWMASK_MODE_OVERLAY || lightmap_shadowmask_mode == SHADOWMASK_MODE_DYNAMIC_CASTERS) {
 			directional_shadow = shadowmask * mix(directional_shadow, 1.0, smoothstep(directional_shadows[directional_shadow_index].fade_from, directional_shadows[directional_shadow_index].fade_to, vertex.z));
 		} else {
 #endif

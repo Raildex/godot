@@ -1136,6 +1136,17 @@ void main() {
 		for (uint j = 0; j < 9; j++) { //accum from existing
 			probe_sh_accum[j] *= 4.0 / float(params.ray_count);
 		}
+
+		// Store the direct visibility of the primary directional light in the alpha channel of the first coefficient.
+		probe_sh_accum[0].a = 1.0;
+		if (bake_params.shadowmask_light_idx >= 0) {
+			uint light_index = uint(bake_params.shadowmask_light_idx);
+			vec3 light;
+			vec3 light_dir;
+			float visibility;
+			trace_direct_light(position, -lights.data[light_index].direction, light_index, true, light, light_dir, noise, 0.0, visibility);
+			probe_sh_accum[0].a = visibility;
+		}
 	}
 
 	for (uint j = 0; j < 9; j++) { //accum from existing

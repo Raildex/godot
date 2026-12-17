@@ -2399,6 +2399,13 @@ void fragment_shader(in SceneData scene_data) {
 			}
 		}
 
+		// Visibility of the primary directional light baked into the light probes,
+		// so dynamic objects receive baked shadows from static objects.
+		float probe_visibility = 1.0;
+		if (bool(instances.data[instance_index].flags & INSTANCE_FLAGS_USE_LIGHTMAP_CAPTURE)) {
+			probe_visibility = lightmap_captures.data[instances.data[instance_index].gi_offset].sh[0].a;
+		}
+
 		if (shadowmask_mode != LIGHTMAP_SHADOWMASK_MODE_ONLY) {
 #endif // USE_LIGHTMAP
 
@@ -2615,6 +2622,9 @@ void fragment_shader(in SceneData scene_data) {
 #endif
 						shadow = mix(shadow, 1.0, smoothstep(directional_lights.data[i].fade_from, directional_lights.data[i].fade_to, vertex.z)); //done with negative values for performance
 #ifdef USE_LIGHTMAP
+						if (directional_lights.data[i].bake_mode == LIGHT_BAKE_DYNAMIC) {
+							shadow = min(shadow, probe_visibility);
+						}
 					}
 #endif
 

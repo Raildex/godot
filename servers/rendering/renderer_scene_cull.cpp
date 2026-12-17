@@ -2099,6 +2099,9 @@ void RendererSceneCull::_update_instance_lightmap_captures(Instance *p_instance)
 	Color *instance_sh = p_instance->lightmap_target_sh.ptrw();
 	bool inside = false;
 	Color accum_sh[9];
+	for (int j = 0; j < 9; j++) {
+		accum_sh[j] = Color(0, 0, 0, 0);
+	}
 	float accum_blend = 0.0;
 
 	InstanceGeometryData *geom = static_cast<InstanceGeometryData *>(p_instance->base_data);

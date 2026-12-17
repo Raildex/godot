@@ -3151,6 +3151,13 @@ void main() {
 		} else {
 #endif
 			directional_shadow = mix(directional_shadow, 1.0, smoothstep(directional_shadows[directional_shadow_index].fade_from, directional_shadows[directional_shadow_index].fade_to, vertex.z));
+#if defined(USE_LIGHTMAP_CAPTURE) && !defined(DISABLE_LIGHTMAP)
+			// Visibility of the primary directional light baked into the light probes,
+			// so dynamic objects receive baked shadows from static objects.
+			if (bool(directional_lights[directional_shadow_index].enabled_bake_mode & DIRECTIONAL_LIGHT_BAKE_DYNAMIC)) {
+				directional_shadow = min(directional_shadow, lightmap_captures[0].a);
+			}
+#endif
 #ifdef USE_LIGHTMAP
 		}
 

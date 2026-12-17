@@ -304,7 +304,14 @@ void LightmapGIData::_set_probe_data(const Dictionary &p_data) {
 	if (p_data.has("lightprobe_hash")) { // Older versions will not have it.
 		phash = p_data["lightprobe_hash"];
 	}
-	set_capture_data(p_data["bounds"], p_data["interior"], p_data["points"], p_data["sh"], p_data["tetrahedra"], p_data["bsp"], p_data["baked_exposure"], phash);
+	PackedColorArray sh = p_data["sh"];
+	if (!p_data.has("light_visibility")) { // Older versions don't store the primary light visibility, treat it as fully visible.
+		Color *sh_ptr = sh.ptrw();
+		for (int i = 0; i < sh.size(); i += 9) {
+			sh_ptr[i].a = 1.0;
+		}
+	}
+	set_capture_data(p_data["bounds"], p_data["interior"], p_data["points"], sh, p_data["tetrahedra"], p_data["bsp"], p_data["baked_exposure"], phash);
 }
 
 Dictionary LightmapGIData::_get_probe_data() const {
@@ -317,6 +324,7 @@ Dictionary LightmapGIData::_get_probe_data() const {
 	d["interior"] = is_interior();
 	d["baked_exposure"] = get_baked_exposure();
 	d["lightprobe_hash"] = lightprobe_hash;
+	d["light_visibility"] = true;
 	return d;
 }
 
